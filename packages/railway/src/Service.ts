@@ -545,7 +545,7 @@ const createServiceRuntimeContext = (id: string): ServiceRuntimeContext => {
  * ### Healthcheck
  * `healthcheckPath` (or `healthcheck`, matching Railway IaC) is the
  * HTTP path Railway probes. Railway load-balances public traffic
- * across whatever replicas are running. Alchemy does not pin a count.
+ * across whatever replicas are running. Set `replicas` to pin a count.
  *
  * **Example:** Healthcheck
  * ```typescript

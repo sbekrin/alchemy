@@ -259,14 +259,15 @@ export type MySQL = Resource<
     database: string;
     /**
      * Private MySQL URI (`{name}.railway.internal:3306`). Prefer
-     * {@link ConnectMySQL} from a {@link Service}.
+     * {@link ConnectMySQL} from a {@link Service}. Undefined until
+     * the superuser password is known.
      */
-    connectionUri: string;
+    connectionUri: Redacted.Redacted<string> | undefined;
     /**
-     * Public TCP-proxy URI. Empty when `public` is false. Use this from
-     * the laptop / deploy-time migrations.
+     * Public TCP-proxy URI. Undefined when `public` is false. Use this
+     * from the laptop / deploy-time migrations.
      */
-    publicConnectionUri: string;
+    publicConnectionUri: Redacted.Redacted<string> | undefined;
     /** Latest deployment id, if one exists. */
     deploymentId: string | undefined;
   },
@@ -613,26 +614,30 @@ const toAttrs = (input: {
     database: input.database,
     connectionUri:
       input.password.length > 0
-        ? privateConnectionUri({
-            user: input.user,
-            password: input.password,
-            name,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            privateConnectionUri({
+              user: input.user,
+              password: input.password,
+              name,
+              database: input.database,
+            }),
+          )
+        : undefined,
     publicConnectionUri:
       input.password.length > 0 &&
       domain !== undefined &&
       domain.length > 0 &&
       proxyPort !== undefined
-        ? publicConnectionUri({
-            user: input.user,
-            password: input.password,
-            domain,
-            port: proxyPort,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            publicConnectionUri({
+              user: input.user,
+              password: input.password,
+              domain,
+              port: proxyPort,
+              database: input.database,
+            }),
+          )
+        : undefined,
     deploymentId: input.instance?.latestDeployment?.id,
   };
 };

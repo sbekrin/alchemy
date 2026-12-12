@@ -41,7 +41,7 @@ const firstOk = (rows: unknown): unknown => {
 };
 
 const selectOne = Effect.fn(
-  function* (_url: string) {
+  function* (_url: Redacted.Redacted<string> | undefined) {
     const sql = yield* PgClient.PgClient;
     return yield* sql`select 1 as ok`;
   },
@@ -49,7 +49,7 @@ const selectOne = Effect.fn(
     effect.pipe(
       Effect.provide(
         PgClient.layer({
-          ...resolveConnectionOptions(Redacted.make(url), { rejectUnauthorized: false }),
+          ...resolveConnectionOptions(url!, { rejectUnauthorized: false }),
           // Bound each attempt so the retry schedule (not a hung socket) owns
           // the readiness budget.
           connectTimeout: "10 seconds",
@@ -223,10 +223,12 @@ test.provider(
       expect(created.db.tcpProxyDomain).toContain("proxy.rlwy.net");
       expect(created.db.tcpProxyPort).toEqual(expect.any(Number));
       expect(created.db.tcpProxyPort).toBeGreaterThan(0);
-      expect(created.db.connectionUri.includes(`${created.db.name}.railway.internal`)).toEqual(
-        true,
-      );
-      expect(created.db.publicConnectionUri.includes(created.db.tcpProxyDomain!)).toEqual(true);
+      expect(
+        Redacted.value(created.db.connectionUri!).includes(`${created.db.name}.railway.internal`),
+      ).toEqual(true);
+      expect(
+        Redacted.value(created.db.publicConnectionUri!).includes(created.db.tcpProxyDomain!),
+      ).toEqual(true);
 
       const fetched = yield* readService(created.db.serviceId);
       expect(fetched.id).toEqual(created.db.serviceId);
@@ -276,7 +278,9 @@ test.provider(
       expect(updated.db.name).toEqual(nextName);
       expect(updated.db.projectId).toEqual(created.db.projectId);
       expect(updated.db.volumeId).toEqual(created.db.volumeId);
-      expect(updated.db.connectionUri.includes(`${nextName}.railway.internal`)).toEqual(true);
+      expect(
+        Redacted.value(updated.db.connectionUri!).includes(`${nextName}.railway.internal`),
+      ).toEqual(true);
 
       const fetchedUpdate = yield* readService(updated.db.serviceId);
       expect(fetchedUpdate.id).toEqual(updated.db.serviceId);

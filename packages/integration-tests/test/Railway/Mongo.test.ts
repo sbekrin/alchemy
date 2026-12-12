@@ -29,8 +29,8 @@ const distilled = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.provide(Layer.merge(GraphQLLive, fromAuthProvider().pipe(Layer.provide(RailwayAuth)))),
   );
 
-const ping = (url: string) =>
-  Railway.pingMongo(url).pipe(
+const ping = (url: Redacted.Redacted<string> | undefined) =>
+  Railway.pingMongo(Redacted.value(url!)).pipe(
     // Allow the new database and TCP proxy to become ready. Ten retries
     // bound backoff to 50 seconds within the test's overall timeout.
     Effect.retry({ schedule: Schedule.spaced("5 seconds"), times: 10 }),
@@ -183,10 +183,12 @@ test.provider(
       expect(created.db.tcpProxyDomain).toContain("proxy.rlwy.net");
       expect(created.db.tcpProxyPort).toEqual(expect.any(Number));
       expect(created.db.tcpProxyPort).toBeGreaterThan(0);
-      expect(created.db.connectionUri.includes(`${created.db.name}.railway.internal`)).toEqual(
-        true,
-      );
-      expect(created.db.publicConnectionUri.includes(created.db.tcpProxyDomain!)).toEqual(true);
+      expect(
+        Redacted.value(created.db.connectionUri!).includes(`${created.db.name}.railway.internal`),
+      ).toEqual(true);
+      expect(
+        Redacted.value(created.db.publicConnectionUri!).includes(created.db.tcpProxyDomain!),
+      ).toEqual(true);
 
       const fetched = yield* readService(created.db.serviceId);
       expect(fetched.id).toEqual(created.db.serviceId);
@@ -251,7 +253,9 @@ test.provider(
       expect(updated.db.name).toEqual(nextName);
       expect(updated.db.projectId).toEqual(created.db.projectId);
       expect(updated.db.volumeId).toEqual(created.db.volumeId);
-      expect(updated.db.connectionUri.includes(`${nextName}.railway.internal`)).toEqual(true);
+      expect(
+        Redacted.value(updated.db.connectionUri!).includes(`${nextName}.railway.internal`),
+      ).toEqual(true);
 
       const fetchedUpdate = yield* readService(updated.db.serviceId);
       expect(fetchedUpdate.id).toEqual(updated.db.serviceId);

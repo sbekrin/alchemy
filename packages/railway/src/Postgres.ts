@@ -192,14 +192,15 @@ export type Postgres = Resource<
     database: string;
     /**
      * Private Postgres URI (`{name}.railway.internal:5432`). Prefer
-     * {@link ConnectPostgres} from a {@link Service}.
+     * {@link ConnectPostgres} from a {@link Service}. Undefined until
+     * the superuser password is known.
      */
-    connectionUri: string;
+    connectionUri: Redacted.Redacted<string> | undefined;
     /**
-     * Public TCP-proxy URI. Empty when `public` is false. Use this from
-     * the laptop / deploy-time migrations.
+     * Public TCP-proxy URI. Undefined when `public` is false. Use this
+     * from the laptop / deploy-time migrations.
      */
-    publicConnectionUri: string;
+    publicConnectionUri: Redacted.Redacted<string> | undefined;
     /** Latest deployment id, if one exists. */
     deploymentId: string | undefined;
   },
@@ -298,7 +299,9 @@ const PostgresResource = Resource<Postgres>("Railway.Postgres");
  * ### Public TCP
  * `public` (default `true`) creates a TCP proxy on 5432.
  * `publicConnectionUri` is `{domain}:{proxyPort}` for laptop access
- * and deploy-time migrations.
+ * and deploy-time migrations. Both URIs are `Redacted` because they
+ * carry the superuser password; unwrap with `Redacted.value` only where
+ * a raw string is required.
  *
  * **Example:** Private only
  * ```typescript
@@ -535,26 +538,30 @@ const toAttrs = (input: {
     database: input.database,
     connectionUri:
       input.password.length > 0
-        ? privateConnectionUri({
-            user: input.user,
-            password: input.password,
-            name,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            privateConnectionUri({
+              user: input.user,
+              password: input.password,
+              name,
+              database: input.database,
+            }),
+          )
+        : undefined,
     publicConnectionUri:
       input.password.length > 0 &&
       domain !== undefined &&
       domain.length > 0 &&
       proxyPort !== undefined
-        ? publicConnectionUri({
-            user: input.user,
-            password: input.password,
-            domain,
-            port: proxyPort,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            publicConnectionUri({
+              user: input.user,
+              password: input.password,
+              domain,
+              port: proxyPort,
+              database: input.database,
+            }),
+          )
+        : undefined,
     deploymentId: input.instance?.latestDeployment?.id,
   };
 };

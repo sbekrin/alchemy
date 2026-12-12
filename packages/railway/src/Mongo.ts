@@ -261,14 +261,15 @@ export type Mongo = Resource<
     database: string;
     /**
      * Private Mongo URI (`{name}.railway.internal:27017`). Prefer
-     * {@link ConnectMongo} from a {@link Service}.
+     * {@link ConnectMongo} from a {@link Service}. Undefined until
+     * the superuser password is known.
      */
-    connectionUri: string;
+    connectionUri: Redacted.Redacted<string> | undefined;
     /**
-     * Public TCP-proxy URI. Empty when `public` is false. Use this from
-     * the laptop.
+     * Public TCP-proxy URI. Undefined when `public` is false. Use this
+     * from the laptop.
      */
-    publicConnectionUri: string;
+    publicConnectionUri: Redacted.Redacted<string> | undefined;
     /** Latest deployment id, if one exists. */
     deploymentId: string | undefined;
   },
@@ -611,26 +612,30 @@ const toAttrs = (input: {
     database: input.database,
     connectionUri:
       input.password.length > 0
-        ? privateConnectionUri({
-            user: input.user,
-            password: input.password,
-            name,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            privateConnectionUri({
+              user: input.user,
+              password: input.password,
+              name,
+              database: input.database,
+            }),
+          )
+        : undefined,
     publicConnectionUri:
       input.password.length > 0 &&
       domain !== undefined &&
       domain.length > 0 &&
       proxyPort !== undefined
-        ? publicConnectionUri({
-            user: input.user,
-            password: input.password,
-            domain,
-            port: proxyPort,
-            database: input.database,
-          })
-        : "",
+        ? Redacted.make(
+            publicConnectionUri({
+              user: input.user,
+              password: input.password,
+              domain,
+              port: proxyPort,
+              database: input.database,
+            }),
+          )
+        : undefined,
     deploymentId: input.instance?.latestDeployment?.id,
   };
 };

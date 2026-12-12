@@ -32,10 +32,11 @@ export interface DatabaseProps {
  * Railway's private URL asks for `sslmode=no-verify`, which only
  * node-postgres reads. The private network needs no TLS, so connect without.
  */
-const privateUrl = (uri: string) => {
-  const url = new URL(uri);
+const privateUrl = (uri: Redacted.Redacted<string> | undefined) => {
+  if (uri === undefined) return Redacted.make("");
+  const url = new URL(Redacted.value(uri));
   url.searchParams.set("sslmode", "disable");
-  return url.toString();
+  return Redacted.make(url.toString());
 };
 
 /**
@@ -81,7 +82,7 @@ export const Database = (id: string, props: DatabaseProps = {}) =>
         public: false,
       });
       return {
-        url: postgres.connectionUri.pipe(Output.map((uri) => Redacted.make(privateUrl(uri)))),
+        url: postgres.connectionUri.pipe(Output.map(privateUrl)),
         network: { kind: "railway" as const, project, environment: props.environment },
         shardGroups: yield* clusterShardGroups(id),
       };
